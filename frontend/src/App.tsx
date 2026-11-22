@@ -12,6 +12,7 @@ import { LogDock } from './components/docks/LogDock';
 import { ProjectLocationModal } from './components/dialogs/ProjectLocationModal';
 import { InputErrorDialog } from './components/dialogs/InputErrorDialog';
 import { MaterialInputsDialog } from './components/dialogs/MaterialInputsDialog';
+import { AdditionalInputsDialog } from './components/dialogs/additional-inputs/AdditionalInputsDialog';
 
 export default function App() {
   const darkMode = useBridgeStore((s) => s.darkMode);
@@ -19,6 +20,7 @@ export default function App() {
   const fetchConstants = useBridgeStore((s) => s.fetchConstants);
   const materialDialog = useBridgeStore((s) => s.materialDialog);
   const fetchMaterialCatalogue = useBridgeStore((s) => s.fetchMaterialCatalogue);
+  const additionalInputsOpen = useBridgeStore((s) => s.isAdditionalInputsOpen);
 
   useEffect(() => {
     fetchConstants();
@@ -69,6 +71,7 @@ export default function App() {
       <ProjectLocationModal />
       <InputErrorDialog />
       {materialDialog && <MaterialInputsDialog key={`${materialDialog.member}:${materialDialog.grade}`} />}
+      {additionalInputsOpen && <AdditionalInputsDialog />}
     </div>
   );
 }
