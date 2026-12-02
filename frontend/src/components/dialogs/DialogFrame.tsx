@@ -1,6 +1,6 @@
 /** Shared native modal with Desktop-style dragging, keyboard focus and cleanup. */
 import React, { useEffect, useId, useRef } from 'react';
-import './dialog-frame.css';
+import { CustomTitleBar } from './CustomTitleBar';
 
 function positionDialog(node: HTMLDialogElement, left: number, top: number) {
   const x = Math.max(0, left), y = Math.max(0, top);
@@ -12,7 +12,7 @@ function positionDialog(node: HTMLDialogElement, left: number, top: number) {
   });
 }
 
-export function DialogFrame({ title, children, onClose, className = '' }: {
+export function DialogFrame({ title, children, onClose, className = 'max-w-[1024px]' }: {
   title: string; children: React.ReactNode; onClose: () => void; className?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -40,7 +40,8 @@ export function DialogFrame({ title, children, onClose, className = '' }: {
       opener?.focus();
     };
   }, []);
-  return <dialog ref={dialog} className={`additional-dialog ${className}`} aria-labelledby={id}
+  return <dialog ref={dialog} aria-labelledby={id}
+    className={`m-auto max-h-[90dvh] w-[94vw] overflow-hidden border border-accent bg-surface p-0 text-xs leading-[1.35] text-main open:flex open:flex-col backdrop:bg-transparent [&_button:focus-visible]:-outline-offset-2 ${className}`}
     onCancel={event => {
       event.preventDefault();
       onClose();
@@ -60,7 +61,7 @@ export function DialogFrame({ title, children, onClose, className = '' }: {
         first?.focus();
       }
     }}>
-    <header className="additional-titlebar additional-titlebar-movable"
+    <header className="shrink-0 touch-none cursor-move"
       onPointerDown={event => {
         if (!event.isPrimary || event.button !== 0 || (event.target as Element).closest('button')) return;
         const rect = dialog.current!.getBoundingClientRect();
@@ -75,9 +76,7 @@ export function DialogFrame({ title, children, onClose, className = '' }: {
         positionDialog(dialog.current!, event.clientX - current.offsetX, event.clientY - current.offsetY);
       }}
       onLostPointerCapture={() => { drag.current = null; }}>
-      <img src="/vectors/Osdag_logo.svg" alt="" width={20} height={20} />
-      <h2 id={id}>{title}</h2>
-      <button type="button" className="additional-close" aria-label={`Close ${title}`} onClick={onClose}>✕</button>
+      <CustomTitleBar title={title} titleId={id} onClose={onClose} />
     </header>
     {children}
   </dialog>;
