@@ -12,6 +12,15 @@ const viewBoxes: Record<Diagram, string> = {
   angle: '0 0 400 200',
 };
 
+const diagramWidths: Record<Diagram, string> = {
+  typical: 'min-w-[700px] max-w-[1000px]',
+  'girder-overview': 'min-w-[650px] max-w-[1000px]',
+  'girder-section': 'max-w-[400px]',
+  stiffener: 'min-w-[650px] max-w-[1000px]',
+  bracing: 'max-w-[340px]',
+  angle: 'max-w-[340px]',
+};
+
 const descriptions: Record<Diagram, string> = {
   typical: 'Bridge cross-section with sample dimensions',
   'girder-overview': 'Bridge cross-section with an exterior girder highlighted',
@@ -37,13 +46,16 @@ export const staticDiagramFields: Record<string, Diagram> = {
 };
 
 export function StaticInputDiagram({ diagram, memberLabel }: { diagram: Diagram; memberLabel?: string }) {
-  return <figure className={`additional-static-diagram additional-static-${diagram}`}>
-    <div className="additional-static-canvas"><svg viewBox={viewBoxes[diagram]} role="img" aria-label={descriptions[diagram]}>
-      <use href={`/vectors/additional-input-references.svg#${diagram}`} />
-      {diagram === 'bracing' && <text x="200" y="195" textAnchor="middle" className="additional-static-member">
-        {memberLabel}
-      </text>}
-    </svg></div>
-    <figcaption>Illustrative example · fixed geometry</figcaption>
+  // The fixed drawings use dark dimension labels.
+  return <figure className="grid justify-items-center gap-1 rounded bg-white p-2">
+    <div className="w-full min-w-0 overflow-x-auto">
+      <svg viewBox={viewBoxes[diagram]} role="img" aria-label={descriptions[diagram]} className={`mx-auto block w-full ${diagramWidths[diagram]}`}>
+        <use href={`/vectors/additional-input-references.svg#${diagram}`} />
+        {diagram === 'bracing' && <text x="200" y="195" textAnchor="middle" className="fill-[#90af13] text-[13px] font-bold [font-family:Arial,sans-serif]">
+          {memberLabel}
+        </text>}
+      </svg>
+    </div>
+    <figcaption className="text-center text-[10px] text-[#686868]">Illustrative example · fixed geometry</figcaption>
   </figure>;
 }

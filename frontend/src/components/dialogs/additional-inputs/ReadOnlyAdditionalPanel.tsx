@@ -7,12 +7,16 @@ import type { AdditionalSection, InputValues, TypicalField, TypicalPanel } from 
 import { DialogField } from '../DialogField';
 import { AdditionalTabs } from './AdditionalTabs';
 import { StaticInputDiagram, staticDiagramFields } from './StaticInputDiagram';
+import { additionalButtonClass, additionalControlClass, additionalSelectClass } from './additionalInputClasses';
+
+const referenceFieldClass = 'grid grid-cols-1 items-center gap-1 min-[541px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] min-[541px]:gap-[18px]';
+const checkboxClass = 'flex items-center justify-between gap-2 text-[11px]';
 
 function ReferenceTable({ label, columns }: { label: string; columns: string[] }) {
-  return <div className="additional-reference-table">
-    <table aria-label={label}>
-      <thead><tr>{columns.map(column => <th key={column} scope="col">{column}</th>)}</tr></thead>
-      <tbody><tr><td colSpan={columns.length}>—</td></tr></tbody>
+  return <div className="overflow-x-auto">
+    <table aria-label={label} className="w-full border-collapse text-[11px] text-muted">
+      <thead><tr>{columns.map(column => <th key={column} scope="col" className="border border-border bg-grouped p-2 text-left font-semibold">{column}</th>)}</tr></thead>
+      <tbody><tr><td colSpan={columns.length} className="h-12 border border-border p-2 text-center">—</td></tr></tbody>
     </table>
   </div>;
 }
@@ -40,25 +44,25 @@ function ReadOnlyField({ field, values, checkedDefault = false }: {
       return <ReferenceTable label="Load combinations" columns={['Name', 'Limit State', 'Load Case', 'Factor']} />;
     case 'button':
     case 'bounds_dialog_btn':
-      return <div className="additional-field">
-        <label htmlFor={id} dangerouslySetInnerHTML={{ __html: label }} />
-        <button id={id} type="button" className="additional-button" disabled>{resolved.text}</button>
+      return <div className={referenceFieldClass}>
+        <label htmlFor={id} className="wrap-anywhere text-[11px]" dangerouslySetInnerHTML={{ __html: label }} />
+        <button id={id} type="button" className={`${additionalButtonClass} whitespace-normal text-[11px]`} disabled>{resolved.text}</button>
       </div>;
     case 'checkbox':
-      return <label className="additional-reference-checkbox">
+      return <label className={checkboxClass}>
         <span dangerouslySetInnerHTML={{ __html: label }} />
-        <input type="checkbox" disabled checked={value == null ? checkedDefault : Boolean(value)} />
+        <input type="checkbox" className="shrink-0 accent-accent" disabled checked={value == null ? checkedDefault : Boolean(value)} />
       </label>;
     case 'mode_line_edit':
-      return <div className="additional-field">
-        <label htmlFor={id} dangerouslySetInnerHTML={{ __html: label }} />
-        <div className="additional-reference-mode">
-          <select className="additional-control" disabled value=""
+      return <div className={referenceFieldClass}>
+        <label htmlFor={id} className="wrap-anywhere text-[11px]" dangerouslySetInnerHTML={{ __html: label }} />
+        <div className="grid min-w-0 gap-1.5">
+          <select className={additionalSelectClass} disabled value=""
             aria-label={`${label.replace(/<[^>]*>/g, '')} mode`}>
             <option value="" />
             {resolved.mode_choices?.map(choice => <option key={choice}>{choice}</option>)}
           </select>
-          <input id={id} className="additional-control" disabled value={value == null ? '' : String(value)} />
+          <input id={id} className={additionalControlClass} disabled value={value == null ? '' : String(value)} />
         </div>
       </div>;
     case 'textbox':
@@ -66,7 +70,7 @@ function ReadOnlyField({ field, values, checkedDefault = false }: {
       // Keep saved dynamic selections visible even if the schema has no choice list.
       const choices = resolved.choices ?? [];
       const displayChoices = value != null && !choices.includes(String(value)) ? [String(value), ...choices] : choices;
-      return <DialogField field={{ ...resolved, choices: displayChoices, label_html: true }} value={value} />;
+      return <DialogField className={referenceFieldClass} field={{ ...resolved, choices: displayChoices, label_html: true }} value={value} />;
     }
     default:
       return null;
@@ -75,19 +79,21 @@ function ReadOnlyField({ field, values, checkedDefault = false }: {
 
 function ReadOnlySection({ section, values }: { section: AdditionalSection; values: InputValues }) {
   if (section.type === 'description') {
-    return <aside className="additional-reference-description" aria-label={section.title}>
-      <h3>{section.title}</h3><p>{section.text}</p>
+    return <aside className="min-h-[300px] flex-1 rounded-md border border-border bg-grouped p-4" aria-label={section.title}>
+      <h3 className="mb-2.5 text-center text-xs font-bold">{section.title}</h3>
+      <p className="whitespace-pre-line text-[11px] text-sub">{section.text}</p>
     </aside>;
   }
   const fields = section.rows?.flatMap(row => row.fields) ?? [];
   const content = fields.map((field, index) =>
     <ReadOnlyField key={field.id ?? index} field={field} values={values} />);
-  return <section className="additional-reference-card">
-    {section.title && <h3>{section.title}</h3>}
+  return <section className="grid gap-2.5 rounded-md border border-border p-4">
+    {section.title && <h3 className="text-xs font-bold">{section.title}</h3>}
     {content}
-    {section.checkbox_groups && <div className="additional-reference-checkbox-groups">
-      {section.checkbox_groups.map(group => <fieldset key={group.title}>
-        <legend>{group.title}</legend>
+    {section.checkbox_groups && <div className="grid grid-cols-1 gap-4 min-[881px]:grid-cols-2">
+      {section.checkbox_groups.map(group => <fieldset key={group.title}
+        className="grid gap-2 rounded-md border border-border p-3 [&>label]:flex-row-reverse [&>label]:justify-end">
+        <legend className="px-1 text-[11px]">{group.title}</legend>
         {group.items.map(field => <ReadOnlyField key={field.id} field={field} values={values} checkedDefault={group.default_checked} />)}
       </fieldset>)}
     </div>}
@@ -119,20 +125,21 @@ export function ReadOnlyAdditionalPanel({ schema, values, label, labelledBy }: {
 
   return <div id="additional-group-panel" role="tabpanel"
     aria-labelledby={labelledBy}
-    className="additional-panel additional-reference-panel">
+    className="flex min-h-0 flex-col overflow-auto rounded-b-md border border-border px-1 pb-1.5">
     {nestedTabs && <AdditionalTabs
       tabs={nestedTabs.map(tab => ({ label: tab.title ?? tab.label ?? '', disabled: tab.disable }))}
       active={active} onSelect={setActive} panelId={id} label={`${label} subtabs`} />}
     <div id={id} role={nestedTabs ? 'tabpanel' : undefined}
-      aria-labelledby={nestedTabs ? `${id}-tab-${active}` : undefined} className="additional-reference-content">
-      <div className="additional-reference-grid"
+      aria-labelledby={nestedTabs ? `${id}-tab-${active}` : undefined}
+      className="min-h-0 overflow-auto p-2.5 min-[541px]:px-[18px] min-[541px]:py-4">
+      <div className="grid grid-cols-1 gap-3 min-[881px]:grid-cols-[var(--reference-columns)]"
         style={{ '--reference-columns': columns.map(column => `${column.width}fr`).join(' ') } as React.CSSProperties}>
-        {overview && <div className="additional-reference-wide"><ReadOnlySection section={overview} values={values} /></div>}
-        {columns.map((column, columnIndex) => <div key={columnIndex} className="additional-reference-column">
+        {overview && <div className="col-span-full"><ReadOnlySection section={overview} values={values} /></div>}
+        {columns.map((column, columnIndex) => <div key={columnIndex} className="flex min-w-0 flex-col gap-2.5">
           {column.sections.map((section, index) => <ReadOnlySection key={section.id ?? index} section={section} values={values} />)}
         </div>)}
         {sections.filter(section => section.col_span === 2 && section !== overview).map((section, index) =>
-          <div className="additional-reference-wide" key={section.id ?? index}>
+          <div className="col-span-full" key={section.id ?? index}>
             <ReadOnlySection section={section} values={values} />
           </div>)}
       </div>
