@@ -1,7 +1,6 @@
 /** Shared native modal with Desktop-style dragging, keyboard focus and cleanup. */
 import React, { useEffect, useId, useRef } from 'react';
 import { CustomTitleBar } from './CustomTitleBar';
-import './additional-inputs/additional-inputs.css';
 
 function positionDialog(node: HTMLDialogElement, left: number, top: number) {
   const x = Math.max(0, left), y = Math.max(0, top);
@@ -41,7 +40,8 @@ export function DialogFrame({ title, children, onClose, className = '' }: {
       opener?.focus();
     };
   }, []);
-  return <dialog ref={dialog} className={`additional-dialog ${className}`} aria-labelledby={id}
+  return <dialog ref={dialog} aria-labelledby={id}
+    className={`m-auto max-h-[90dvh] w-[min(1024px,94vw)] overflow-hidden rounded-none border border-accent bg-surface p-0 text-xs leading-[1.35] text-main open:flex open:flex-col backdrop:bg-transparent [&_button:focus-visible]:-outline-offset-2 ${className}`}
     onCancel={event => {
       event.preventDefault();
       onClose();
