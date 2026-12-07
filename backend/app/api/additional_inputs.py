@@ -193,23 +193,26 @@ def _refresh_median(d):
 def _refresh_railing(d):
     from osdagbridge_core.utils.codes.irc5_2015 import IRC5_2015
     from osdagbridge_core.utils.codes import keyfile as k
-    from osdagbridge_core.bridge_components.super_structure.railing import geometry, properties
+    from osdagbridge_core.bridge_components.super_structure.railing.geometry import railing_dead_load_kN_m
 
     selection = d[c.KEY_RL_TYPE]
-    if selection == "Custom":
-        if d[c.KEY_RL_LOAD_MODE] == "As per IRC 6":
-            area = geometry.rigid_barrier_with_railing_area("rcc")["barrier_area"]
-            d[c.KEY_RL_LOAD_VALUE] = round(properties.load_from_area(area, properties.RCC_DENSITY), 3)
+    custom = selection == "Custom"
+    if not custom or d[c.KEY_RL_LOAD_MODE] == "As per IRC 6":
+        d[c.KEY_RL_LOAD_VALUE] = round(railing_dead_load_kN_m(), 3)
+    if custom:
         return
+
     steel = selection == c.VALUES_RAILING_TYPE[1]
     shape = IRC5_2015.cl_109_6_3_shapes(
         k.KEY_CRASH_BARRIER_TYPE[2], c.VALUES_FOOTPATH[1], k.KEY_RAILING_TYPE[int(steel)], {}, None,
     )
-    load = properties.steel_railing_load() if steel else properties.rcc_railing_load()
-    d.update({c.KEY_RL_LOAD_MODE: "As per IRC 6", c.KEY_RL_LOAD_VALUE: round(load["total_load_kN_per_m"], 3)})
-    for key, name in [(c.KEY_RL_WIDTH, "railing_width"), (c.KEY_RL_HEIGHT, "railing_height")]:
-        if shape.get(name) is not None:
-            d[key] = round(shape[name] / 1000, 3)
+    d[c.KEY_RL_LOAD_MODE] = "As per IRC 6"
+    width = shape.get("railing_width")
+    height = shape.get("railing_height")
+    if width is not None:
+        d[c.KEY_RL_WIDTH] = round(width / 1000, 3)
+    # The standard shape can leave height unspecified. Restore the Core default.
+    d[c.KEY_RL_HEIGHT] = round(height / 1000, 3) if height is not None else 1.1
 
 
 def _refresh_wearing_course(d):
@@ -307,7 +310,7 @@ def evaluate_typical_section(payload: TypicalSectionRequest):
             values[key] = field["choices"][0]
     precision = {key: 2 for key in values}
     for places, keys in [
-        (0, [c.KEY_TS_NO_OF_GIRDERS, c.KEY_CB_POST_SPACING, c.KEY_MD_POST_SPACING]),
+        (0, [c.KEY_TS_NO_OF_GIRDERS]),
         (1, [c.KEY_CB_DENSITY, c.KEY_MD_DENSITY, c.KEY_WC_DENSITY]),
         (3, [c.KEY_CB_WIDTH, c.KEY_CB_HEIGHT, c.KEY_MD_WIDTH, c.KEY_MD_HEIGHT, c.KEY_RL_WIDTH, c.KEY_RL_LOAD_VALUE]),
         (4, [c.KEY_CB_AREA, c.KEY_MD_AREA]),
