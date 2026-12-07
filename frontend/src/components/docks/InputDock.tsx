@@ -130,8 +130,9 @@ export const InputDock: React.FC = () => {
 
                 <button
                   type="button"
+                  disabled={isLocked}
                   onClick={() => setAdditionalInputsOpen(true)}
-                  className="flex-[1_1_0] min-w-0 bg-surface text-main font-bold text-xs border border-input-border rounded-[5px] p-[6px_8px] text-center whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer select-none hover:bg-grouped"
+                  className="flex-[1_1_0] min-w-0 bg-surface text-main font-bold text-xs border border-input-border rounded-[5px] p-[6px_8px] text-center whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer select-none enabled:hover:bg-grouped disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Additional Inputs
                 </button>

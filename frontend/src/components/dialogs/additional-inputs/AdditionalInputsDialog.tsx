@@ -25,7 +25,7 @@ export function AdditionalInputsDialog() {
   const edits = useRef(savedEdits);
   const request = useRef<AbortController | null>(null);
   const pending = useRef<Promise<void>>(Promise.resolve());
-  const rejectedKey = useRef<string | null>(null);
+  const hasRejectedEdit = useRef(false);
   const [groups, setGroups] = useState<AdditionalTab[]>([]);
   const [activeGroup, setActiveGroup] = useState(0);
   const [data, setData] = useState<TypicalSectionValues>();
@@ -78,13 +78,11 @@ export function AdditionalInputsDialog() {
         if (signal.aborted) return;
         edits.current = candidate;
         setData(section);
-        if (rejectedKey.current === key) {
-          rejectedKey.current = null;
-          setEditError('');
-        }
+        hasRejectedEdit.current = false;
+        setEditError('');
       } catch (error) {
         if (!signal.aborted) {
-          rejectedKey.current = key;
+          hasRejectedEdit.current = true;
           setEditError(String(error));
         }
       }
@@ -105,7 +103,7 @@ export function AdditionalInputsDialog() {
       if (signal.aborted) return;
       setData(section);
       edits.current = [];
-      rejectedKey.current = null;
+      hasRejectedEdit.current = false;
       setEditError('');
     } catch (error) {
       if (!signal.aborted) setEditError(String(error));
@@ -118,7 +116,7 @@ export function AdditionalInputsDialog() {
     setSaving(true);
     try {
       await pending.current;
-      if (rejectedKey.current || request.current?.signal.aborted) return;
+      if (hasRejectedEdit.current || request.current?.signal.aborted) return;
       saveTypicalSection(JSON.stringify(snapshot), edits.current);
       close(false);
     } finally {
@@ -156,7 +154,7 @@ export function AdditionalInputsDialog() {
           {editError && <div role="alert" className={errorClass}>{editError}
             <button type="button" className={`${additionalButtonClass} ml-3 text-xs`} onClick={() => {
               setEditError('');
-              rejectedKey.current = null;
+              hasRejectedEdit.current = false;
             }} disabled={validating}>Dismiss</button>
           </div>}
           {!data ? !loadError && <p role="status">Loading Typical Section defaults…</p> : <>
@@ -180,7 +178,7 @@ export function AdditionalInputsDialog() {
     </div>
     <footer className="mx-[5px] mt-px mb-1.5 flex shrink-0 items-center justify-center gap-3 rounded-md border border-border bg-grouped px-2.5 py-2.5 min-[541px]:px-[22px]">
       <button type="button" className={footerButtonClass} disabled={!typical || blocked || (!data && !loadError)} onClick={() => void reset()}>Defaults</button>
-      <button type="button" className={footerButtonClass} disabled={!typical || blocked || !data || !!loadError} onClick={() => void save()}>Save</button>
+      <button type="button" className={footerButtonClass} disabled={!typical || blocked || !data || !!loadError || !!editError} onClick={() => void save()}>Save</button>
     </footer>
   </DialogFrame>;
 }
