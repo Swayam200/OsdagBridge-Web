@@ -3,13 +3,14 @@
  * Schema callbacks name Qt methods and are never invoked by this renderer.
  */
 import React, { useId, useState } from 'react';
-import type { AdditionalSection, InputValues, TypicalField, TypicalPanel } from '../../../services/typicalSection';
+import { additionalFieldPrecision, type AdditionalSection, type InputValues, type TypicalField, type TypicalPanel } from '../../../services/typicalSection';
 import { DialogField } from '../DialogField';
+import { dialogControlClass, dialogSelectClass } from '../dialogFieldClasses';
 import { AdditionalTabs } from './AdditionalTabs';
 import { StaticInputDiagram, staticDiagramFields } from './StaticInputDiagram';
-import { additionalButtonClass, additionalControlClass, additionalSelectClass } from './additionalInputClasses';
+import { additionalButtonClass } from './additionalInputClasses';
 
-const referenceFieldClass = 'grid grid-cols-1 items-center gap-1 min-[541px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] min-[541px]:gap-[18px]';
+const referenceFieldClass = 'grid grid-cols-1 items-center gap-1 text-[11px] min-[541px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] min-[541px]:gap-[18px]';
 const checkboxClass = 'flex items-center justify-between gap-2 text-[11px]';
 
 function ReferenceTable({ label, columns }: { label: string; columns: string[] }) {
@@ -57,12 +58,12 @@ function ReadOnlyField({ field, values, checkedDefault = false }: {
       return <div className={referenceFieldClass}>
         <label htmlFor={id} className="wrap-anywhere text-[11px]" dangerouslySetInnerHTML={{ __html: label }} />
         <div className="grid min-w-0 gap-1.5">
-          <select className={additionalSelectClass} disabled value=""
+          <select className={dialogSelectClass} disabled value=""
             aria-label={`${label.replace(/<[^>]*>/g, '')} mode`}>
             <option value="" />
             {resolved.mode_choices?.map(choice => <option key={choice}>{choice}</option>)}
           </select>
-          <input id={id} className={additionalControlClass} disabled value={value == null ? '' : String(value)} />
+          <input id={id} className={dialogControlClass} disabled value={value == null ? '' : String(value)} />
         </div>
       </div>;
     case 'textbox':
@@ -70,7 +71,9 @@ function ReadOnlyField({ field, values, checkedDefault = false }: {
       // Keep saved dynamic selections visible even if the schema has no choice list.
       const choices = resolved.choices ?? [];
       const displayChoices = value != null && !choices.includes(String(value)) ? [String(value), ...choices] : choices;
-      return <DialogField className={referenceFieldClass} field={{ ...resolved, choices: displayChoices, label_html: true }} value={value} />;
+      return <DialogField className={referenceFieldClass}
+        field={{ ...resolved, choices: displayChoices, label_html: true, precision: resolved.precision ?? additionalFieldPrecision(resolved.id) }}
+        value={value} />;
     }
     default:
       return null;

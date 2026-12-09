@@ -69,7 +69,7 @@ export default function App() {
 
       {/* Modals */}
       <ProjectLocationModal />
-      <InputErrorDialog />
+      <InputErrorDialog nativeModal={additionalInputsOpen} />
       {materialDialog && <MaterialInputsDialog key={`${materialDialog.member}:${materialDialog.grade}`} />}
       {additionalInputsOpen && <AdditionalInputsDialog />}
     </div>
