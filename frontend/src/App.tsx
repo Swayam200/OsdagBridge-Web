@@ -61,7 +61,7 @@ export default function App() {
 
       {/* Modals */}
       <ProjectLocationModal />
-      <InputErrorDialog />
+      <InputErrorDialog nativeModal={additionalInputsOpen} />
       {additionalInputsOpen && <AdditionalInputsDialog />}
     </div>
   );

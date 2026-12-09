@@ -22,6 +22,12 @@ export async function evaluateTypicalSection(inputs: InputValues, edits: Typical
   }
 }
 
+export function additionalFieldPrecision(id?: string) {
+  if (id?.endsWith('no_of_girders')) return 0;
+  if (id?.endsWith('.area')) return 4;
+  return 2;
+}
+
 export interface TypicalField {
   id?: string;
   label?: string;

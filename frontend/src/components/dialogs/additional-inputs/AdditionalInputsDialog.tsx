@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useBridgeStore } from '../../../store/useBridgeStore';
 import { fetchAdditionalInputsSchema } from '../../../services/api';
-import { evaluateTypicalSection, type AdditionalTab, type TypicalEdit, type TypicalRows, type TypicalSectionValues } from '../../../services/typicalSection';
+import { additionalFieldPrecision, evaluateTypicalSection, type AdditionalTab, type TypicalEdit, type TypicalRows, type TypicalSectionValues } from '../../../services/typicalSection';
 import { DialogFrame } from '../DialogFrame';
 import { DialogField } from '../DialogField';
 import { AdditionalTabs } from './AdditionalTabs';
@@ -10,13 +10,25 @@ import { StaticInputDiagram } from './StaticInputDiagram';
 import { additionalButtonClass } from './additionalInputClasses';
 
 const rowClass = 'grid grid-cols-1 gap-x-6 gap-y-2.5 empty:hidden [--dialog-field-width:200px] [--dialog-column-gap:24px] [&+div:not(:empty)]:mt-2.5 min-[881px]:grid-cols-[repeat(2,minmax(0,calc(var(--dialog-label-width,200px)_+_var(--dialog-column-gap)_+_var(--dialog-field-width))))]';
+const typicalFieldClass = 'grid grid-cols-1 items-center gap-1 text-[11px] min-[541px]:grid-cols-[minmax(0,var(--dialog-label-width,200px))_minmax(0,var(--dialog-field-width,200px))] min-[541px]:gap-[var(--dialog-column-gap,24px)]';
 const errorClass = 'my-1.5 text-xs text-danger';
 const footerButtonClass = `${additionalButtonClass} min-w-20 text-xs min-[541px]:min-w-[120px]`;
+
+function showEditError(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+  useBridgeStore.getState().showInputErrorDialog(message, () => {});
+}
+
+function clearEditError() {
+  const { inputErrorDialog, dismissInputErrorDialog } = useBridgeStore.getState();
+  if (inputErrorDialog) dismissInputErrorDialog();
+}
 
 export function AdditionalInputsDialog() {
   const close = useBridgeStore(s => s.setAdditionalInputsOpen);
   const saveTypicalSection = useBridgeStore(s => s.saveTypicalSection);
   const constants = useBridgeStore(s => s.constants);
+  const hasInputError = useBridgeStore(s => s.inputErrorDialog !== null);
   const [snapshot] = useState(() => ({ ...useBridgeStore.getState().inputs }));
   const [savedEdits] = useState(() => {
     const saved = useBridgeStore.getState().savedTypicalSection;
@@ -25,7 +37,6 @@ export function AdditionalInputsDialog() {
   const edits = useRef(savedEdits);
   const request = useRef<AbortController | null>(null);
   const pending = useRef<Promise<void>>(Promise.resolve());
-  const hasRejectedEdit = useRef(false);
   const [groups, setGroups] = useState<AdditionalTab[]>([]);
   const [activeGroup, setActiveGroup] = useState(0);
   const [data, setData] = useState<TypicalSectionValues>();
@@ -33,7 +44,6 @@ export function AdditionalInputsDialog() {
   const [loadError, setLoadError] = useState('');
   const [schemaError, setSchemaError] = useState('');
   const [schemaAttempt, setSchemaAttempt] = useState(0);
-  const [editError, setEditError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [resetting, setResetting] = useState(false);
   const [validating, setValidating] = useState(false);
@@ -78,13 +88,9 @@ export function AdditionalInputsDialog() {
         if (signal.aborted) return;
         edits.current = candidate;
         setData(section);
-        hasRejectedEdit.current = false;
-        setEditError('');
+        clearEditError();
       } catch (error) {
-        if (!signal.aborted) {
-          hasRejectedEdit.current = true;
-          setEditError(String(error));
-        }
+        if (!signal.aborted) showEditError(error);
       }
     });
     pending.current = next;
@@ -103,10 +109,9 @@ export function AdditionalInputsDialog() {
       if (signal.aborted) return;
       setData(section);
       edits.current = [];
-      hasRejectedEdit.current = false;
-      setEditError('');
+      clearEditError();
     } catch (error) {
-      if (!signal.aborted) setEditError(String(error));
+      if (!signal.aborted) showEditError(error);
     } finally {
       if (!signal.aborted) setResetting(false);
     }
@@ -116,7 +121,7 @@ export function AdditionalInputsDialog() {
     setSaving(true);
     try {
       await pending.current;
-      if (hasRejectedEdit.current || request.current?.signal.aborted) return;
+      if (useBridgeStore.getState().inputErrorDialog || request.current?.signal.aborted) return;
       saveTypicalSection(JSON.stringify(snapshot), edits.current);
       close(false);
     } finally {
@@ -131,11 +136,12 @@ export function AdditionalInputsDialog() {
       const key = field.id;
       const state = key && data?.states[key];
       if (!key || !state || state === 'hidden') return null;
-      return <DialogField key={key} field={{ ...field, precision: data?.precision[key] }}
+      return <DialogField key={key} className={typicalFieldClass} inputMode="decimal"
+        field={{ ...field, precision: data?.precision[key] ?? additionalFieldPrecision(key) }}
         value={data?.values[key]} onEdit={state === 'editable' && !blocked ? value => applyEdit(key, value) : undefined} />;
     })}</div>);
 
-  return <DialogFrame title="Additional Inputs" onClose={() => close(false)}>
+  return <DialogFrame title="Additional Inputs" className="max-w-[1024px]" onClose={() => close(false)}>
     <div className="flex min-h-0 flex-col overflow-auto p-[5px]">
       <AdditionalTabs tabs={groups.map(tab => ({ label: tab.label }))}
         active={activeGroup} onSelect={setActiveGroup} panelId="additional-group-panel"
@@ -150,12 +156,6 @@ export function AdditionalInputsDialog() {
           className="min-h-0 overflow-auto rounded-b-md border border-border px-1 pb-1.5" aria-busy={validating || resetting}>
           {loadError && <div role="alert" className={errorClass}>{loadError}
             <button type="button" className={`${additionalButtonClass} ml-3 text-xs`} onClick={() => setAttempt(value => value + 1)}>Retry</button>
-          </div>}
-          {editError && <div role="alert" className={errorClass}>{editError}
-            <button type="button" className={`${additionalButtonClass} ml-3 text-xs`} onClick={() => {
-              setEditError('');
-              hasRejectedEdit.current = false;
-            }} disabled={validating}>Dismiss</button>
           </div>}
           {!data ? !loadError && <p role="status">Loading Typical Section defaults…</p> : <>
             <div className="border-b border-border p-2"><StaticInputDiagram diagram="typical" /></div>
@@ -178,7 +178,7 @@ export function AdditionalInputsDialog() {
     </div>
     <footer className="mx-[5px] mt-px mb-1.5 flex shrink-0 items-center justify-center gap-3 rounded-md border border-border bg-grouped px-2.5 py-2.5 min-[541px]:px-[22px]">
       <button type="button" className={footerButtonClass} disabled={!typical || blocked || (!data && !loadError)} onClick={() => void reset()}>Defaults</button>
-      <button type="button" className={footerButtonClass} disabled={!typical || blocked || !data || !!loadError || !!editError} onClick={() => void save()}>Save</button>
+      <button type="button" className={footerButtonClass} disabled={!typical || blocked || !data || !!loadError || hasInputError} onClick={() => void save()}>Save</button>
     </footer>
   </DialogFrame>;
 }

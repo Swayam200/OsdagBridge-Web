@@ -1,4 +1,4 @@
-/** Shared native modal with Desktop-style dragging, keyboard focus and cleanup. */
+/** Shared native modal with Desktop-style dragging, keyboard focus and caller-defined sizing. */
 import React, { useEffect, useId, useRef } from 'react';
 import { CustomTitleBar } from './CustomTitleBar';
 
@@ -41,7 +41,7 @@ export function DialogFrame({ title, children, onClose, className = '' }: {
     };
   }, []);
   return <dialog ref={dialog} aria-labelledby={id}
-    className={`m-auto max-h-[90dvh] w-[min(1024px,94vw)] overflow-hidden rounded-none border border-accent bg-surface p-0 text-xs leading-[1.35] text-main open:flex open:flex-col backdrop:bg-transparent [&_button:focus-visible]:-outline-offset-2 ${className}`}
+    className={`m-auto max-h-[90dvh] w-[94vw] overflow-hidden rounded-none border border-accent bg-surface p-0 text-xs leading-[1.35] text-main open:flex open:flex-col backdrop:bg-transparent [&_button:focus-visible]:-outline-offset-2 ${className}`}
     onCancel={event => {
       event.preventDefault();
       onClose();
