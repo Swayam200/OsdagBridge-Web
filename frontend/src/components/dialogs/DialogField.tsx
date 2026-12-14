@@ -1,26 +1,58 @@
-/** Read-only fields using backend material definitions. */
-import React from 'react';
-import type { MaterialField } from '../../services/materialInputs';
+/** Shared text and dropdown rows for dialog forms. */
+import React, { useId, useState } from 'react';
+import { dialogControlClass, dialogSelectClass } from './dialogFieldClasses';
 
-export function DialogField({ field, value }: {
-  field: MaterialField; value: unknown;
+const defaultFieldClass = 'grid grid-cols-1 items-center gap-1 min-[541px]:grid-cols-2 min-[541px]:gap-[18px]';
+
+type FieldDefinition = {
+  id?: string;
+  label?: string;
+  label_html?: boolean;
+  type?: string;
+  choices?: readonly string[];
+  precision?: number;
+};
+
+export function DialogField({
+  field, value, onEdit, inputMode,
+  className = defaultFieldClass, inputClassName = dialogControlClass,
+}: {
+  field: FieldDefinition;
+  value: unknown;
+  onEdit?: (value: string) => void;
+  inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
+  className?: string;
+  inputClassName?: string;
 }) {
-  const places = field.precision ?? (field.id?.endsWith('no_of_girders') ? 0 : field.id?.endsWith('.area') ? 4 : 2);
-  const formatted = typeof value === 'number' ? value.toFixed(places) : value == null ? '' : String(value);
-  const id = `dialog-${field.id}`;
-  return <div className="grid items-center gap-1 min-[541px]:grid-cols-[minmax(0,280px)_minmax(0,242px)] min-[541px]:gap-[18px]">
-    {/* Rich labels come exclusively from Core constants, never user-entered material names. */}
+  const generatedId = useId();
+  const [text, setText] = useState<string | null>(null);
+  const formatted = typeof value === 'number' && field.precision !== undefined
+    ? value.toFixed(field.precision)
+    : String(value ?? '');
+  const id = field.id ? `dialog-${field.id}` : generatedId;
+
+  return <div className={className}>
+    {/* Callers opt in to rich labels for trusted schema content. */}
     {field.label_html
       ? <label htmlFor={id} className="wrap-anywhere" dangerouslySetInnerHTML={{ __html: field.label ?? '' }} />
       : <label htmlFor={id} className="wrap-anywhere">{field.label}</label>}
     <div className="min-w-0">
       {field.type === 'combobox'
-        ? <select id={id} className="h-7 w-full appearance-none rounded-[5px] border border-input-border bg-input-disabled! bg-[image:var(--select-arrow)] bg-[right_8px_center] bg-[length:20px_20px] bg-no-repeat py-px pl-[7px] pr-8 text-sub!" value={String(value ?? '')} disabled>
-            {!value && <option value="" />}
+        ? <select id={id} className={dialogSelectClass} value={String(value ?? '')} disabled={!onEdit}
+            onChange={event => onEdit?.(event.currentTarget.value)}>
+            {value == null && <option value="" />}
             {field.choices?.map(choice => <option key={choice}>{choice}</option>)}
           </select>
-        : <input id={id} className="h-7 w-full rounded-md border border-input-border bg-input-disabled! px-[7px] py-px text-left text-input-disabled-text! [[data-theme=dark]_&]:text-sub!" inputMode="decimal" value={formatted} disabled
-            aria-invalid={false} />}
+        : <input id={id} className={inputClassName} inputMode={inputMode} value={text ?? formatted}
+            readOnly={!onEdit} disabled={!onEdit}
+            onChange={event => setText(event.currentTarget.value)}
+            onBlur={() => {
+              if (text !== null && text.trim() !== formatted) onEdit?.(text.trim());
+              setText(null);
+            }}
+            onKeyDown={event => {
+              if (event.key === 'Enter') event.currentTarget.blur();
+            }} />}
     </div>
   </div>;
 }
