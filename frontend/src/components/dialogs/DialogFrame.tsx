@@ -1,4 +1,4 @@
-/** Shared native modal with Desktop-style dragging, keyboard focus and cleanup. */
+/** Shared native modal with Desktop-style dragging, keyboard focus and caller-defined sizing. */
 import React, { useEffect, useId, useRef } from 'react';
 import { CustomTitleBar } from './CustomTitleBar';
 
@@ -7,12 +7,12 @@ function positionDialog(node: HTMLDialogElement, left: number, top: number) {
   Object.assign(node.style, {
     position: 'fixed', inset: 'auto', margin: '0',
     left: `${x}px`, top: `${y}px`,
-    // Self-relative percentages keep the whole dialog visible as its size or viewport changes.
+    // Clamp against the dialog's current size, even before resize handlers run.
     transform: `translate(min(0px, calc(100vw - ${x}px - 100%)), min(0px, calc(100dvh - ${y}px - 100%)))`,
   });
 }
 
-export function DialogFrame({ title, children, onClose, className = 'max-w-[1024px]' }: {
+export function DialogFrame({ title, children, onClose, className = '' }: {
   title: string; children: React.ReactNode; onClose: () => void; className?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -41,7 +41,7 @@ export function DialogFrame({ title, children, onClose, className = 'max-w-[1024
     };
   }, []);
   return <dialog ref={dialog} aria-labelledby={id}
-    className={`m-auto max-h-[90dvh] w-[94vw] overflow-hidden border border-accent bg-surface p-0 text-xs leading-[1.35] text-main open:flex open:flex-col backdrop:bg-transparent [&_button:focus-visible]:-outline-offset-2 ${className}`}
+    className={`m-auto max-h-[90dvh] w-[94vw] overflow-hidden rounded-none border border-accent bg-surface p-0 text-xs leading-[1.35] text-main open:flex open:flex-col backdrop:bg-transparent [&_button:focus-visible]:-outline-offset-2 ${className}`}
     onCancel={event => {
       event.preventDefault();
       onClose();
@@ -61,7 +61,7 @@ export function DialogFrame({ title, children, onClose, className = 'max-w-[1024
         first?.focus();
       }
     }}>
-    <header className="shrink-0 touch-none cursor-move"
+    <header className="shrink-0 cursor-move touch-none"
       onPointerDown={event => {
         if (!event.isPrimary || event.button !== 0 || (event.target as Element).closest('button')) return;
         const rect = dialog.current!.getBoundingClientRect();

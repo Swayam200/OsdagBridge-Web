@@ -10,6 +10,8 @@ import { DialogFrame } from './DialogFrame';
 import { DialogField } from './DialogField';
 
 const dialogButtonClass = 'cursor-pointer select-none rounded-[5px] border border-main bg-surface px-3.5 py-1.5 text-center text-xs font-bold text-main transition-colors hover:border-accent hover:bg-accent hover:text-white';
+const materialFieldClass = 'grid items-center gap-1 min-[541px]:grid-cols-[minmax(0,280px)_minmax(0,242px)] min-[541px]:gap-[18px]';
+const materialInputClass = 'h-7 w-full min-w-0 rounded-md border border-input-border bg-input-disabled! px-[7px] py-px text-left text-input-disabled-text! [[data-theme=dark]_&]:text-sub!';
 
 export function MaterialInputsDialog() {
   const selection = useBridgeStore(s => s.materialDialog)!;
@@ -40,11 +42,12 @@ export function MaterialInputsDialog() {
         <button type="button" className={`${dialogButtonClass} ml-3`} onClick={() => setAttempt(value => value + 1)}>Retry</button>
       </div>}
       {!data ? !error && <p role="status">Loading material properties…</p> : <>
-        <div className="grid items-center gap-1 min-[541px]:grid-cols-[minmax(0,280px)_minmax(0,242px)] min-[541px]:gap-[18px]">
+        <div className={materialFieldClass}>
           <label htmlFor="material-name">Material</label>
-          <input id="material-name" className="h-7 w-full min-w-0 rounded-md border border-input-border bg-input-disabled! px-[7px] py-px text-left text-input-disabled-text! [[data-theme=dark]_&]:text-sub!" value={data.material} readOnly />
+          <input id="material-name" className={materialInputClass} value={data.material} readOnly />
         </div>
-        {data.fields.map(field => <DialogField key={field.id} field={field} value={data.values[field.id!]} />)}
+        {data.fields.map(field => <DialogField key={field.id} field={field} value={data.values[field.id!]}
+          className={materialFieldClass} inputClassName={materialInputClass} inputMode="decimal" />)}
       </>}
     </div>
     <footer className="flex shrink-0 justify-end px-5 pt-2 pb-4">
